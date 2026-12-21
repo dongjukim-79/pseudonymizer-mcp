@@ -4,14 +4,9 @@
 
 생성형 AI(Claude Desktop 등)로 명부·급여 엑셀·회의록 같은 민감자료를 다룰 때, 개인정보를 **내 PC에서 가역 가명화**해 AI에는 토큰만 보내고, AI가 고친 결과는 다시 실명으로 되돌려 **사람이 승인할 때만** 원본에 반영하는 로컬 엔진 + MCP 서버입니다.
 
-▶ **소개 영상 보기: <https://dongjukim-79.github.io/pseudonymizer-mcp/>** (3분, 자막·목소리 선택) · [작동 원리 영상](https://dongjukim-79.github.io/pseudonymizer-mcp/how-it-works.html)
+[![가명화 MCP 작동 원리 — 원본은 내 PC에, Claude에는 토큰만](docs/readme-demo.gif)](https://dongjukim-79.github.io/pseudonymizer-mcp/how-it-works.html)
 
-```
- 내 PC ───────────────────────────────────────────────┐        클라우드
- 원본 폴더 ─▶ 가명화 엔진(탐지·토큰화·매핑표) ─▶ MCP 서버 │ ──토큰만──▶ Claude
- 원본 ◀─ 사람 승인 ◀─ 사본(복원) ◀─ 검증·복원 ◀───────── │ ◀─수정안── (토큰으로 작업)
- └────────────────────────────────────────────────────┘
-```
+▶ **소개 영상(소리·자막): <https://dongjukim-79.github.io/pseudonymizer-mcp/>** (3분) · [작동 원리 영상](https://dongjukim-79.github.io/pseudonymizer-mcp/how-it-works.html) — 위 그림은 작동 원리 영상의 핵심 장면입니다.
 
 > 상태: **베타(v0.3)**. macOS + Claude Desktop에서 합성 데이터로 시연을 마쳤습니다. Windows는 코드로만 대응했고 실제 PC 확인 전입니다. 실제 개인정보에 쓰기 전에 소속 기관의 개인정보 보호 담당자와 먼저 검토하세요.
 

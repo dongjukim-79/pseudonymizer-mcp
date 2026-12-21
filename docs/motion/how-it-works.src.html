@@ -441,5 +441,6 @@ T=DURS[0]-.001; // 처음에는 첫 장면을 완성된 모습으로 멈춰 둔�
 setPlay(false);
 if(document.fonts&&document.fonts.load)Promise.all(['400','600','700'].map(w=>document.fonts.load(`${w} 20px Pretendard`,'가'))).catch(()=>{});
 requestAnimationFrame(loop);
+window.__motion={seek:v=>{fresh=false;seek(v)},starts:()=>STARTS.slice(),total:()=>TOTAL};  // README GIF 만들기용(scripts/make_readme_gif.py)
 })();
 </script>

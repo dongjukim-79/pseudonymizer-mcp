@@ -12,7 +12,7 @@ from .vault import Vault
 
 class GuardError(RuntimeError):
     def __init__(self, reasons: list[str]):
-        super().__init__("출력 가드가 응답을 막았습니다")
+        super().__init__("출력 가드가 응답을 막았습니다: " + ", ".join(reasons))  # 종류만(실값 없음)
         self.reasons = reasons  # 종류만 담는다(실값 금지)
 
 
