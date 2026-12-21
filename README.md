@@ -127,3 +127,16 @@ MCP 서버만 직접 등록하려면 `claude_desktop_config.json`의 `mcpServers
 [MIT](LICENSE) © 2026 Kim DongJu
 
 이 저장소의 법적 판단 부분은 법률 자문이 아닙니다. 기관 업무에 쓰려면 소속 기관의 개인정보 보호책임자(CPO) 검토를 거치세요. 이 저장소에는 합성 데이터만 있습니다 — 실제 개인정보를 이슈·PR에 올리지 마세요.
+
+<!-- family:start -->
+## 함께 만든 도구
+
+같은 제작자(Kim DongJu)가 만들어 공개한 도구입니다.
+
+- **[UWIN MCP](https://dongjukim-79.github.io/uwin-mcp-dist/intro.html)** — UWIN ERP 업무를 AI 앱에 말로 시키는 자동화 도구 — 품의·예산·출장 등 저장까지
+- **[울산대 규정 MCP](https://dongjukim-79.github.io/uou-rule-mcp/)** — 울산대학교 현행 규정 전체를 AI에서 조문 근거로 검색·인용하는 MCP 서버
+- **[행사의 여왕](https://github.com/dongjukim-79/UOU_Event_Helper)** — 학교 행사(세미나·공유회·경진대회)의 행정 산출물을 계획부터 결과보고까지 만드는 로컬 웹앱
+- **[UOU 디자인 문법 (정본)](https://github.com/dongjukim-79/uou-design-md)** — 울산대 업무용 화면·문서·홍보물 디자인 규칙(DESIGN-UOU.md)과 학교 로고 SVG
+- **[UOU 디자인 문법 · 울리니 공식형](https://github.com/dongjukim-79/uou-design-ulrinee-classic)** — 정본 디자인 문법 + 공식 마스코트 울리니(공식형)
+- **[UOU 디자인 문법 · 울리니 모던형](https://github.com/dongjukim-79/uou-design-ulrinee-modern)** — 모던형 디자인 문법 + 공식 마스코트 울리니
+<!-- family:end -->
