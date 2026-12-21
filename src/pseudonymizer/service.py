@@ -51,6 +51,9 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+_NO_DIGITS = str.maketrans("0123456789", "ghjkmnpqrs")  # 16진수 a~f와 겹치지 않는 글자
+
+
 class Service:
     def __init__(self, config: Config, keys: Keys | None = None, actor: str = "mcp"):
         self.config = config
@@ -106,7 +109,9 @@ class Service:
             raise ToolError("사용자가 설정 창에서 AI 쓰기(수정·생성·이동·태그)를 꺼 두었습니다.")
 
     def file_id(self, rel: str) -> str:
-        return "f_" + self.keys.hmac_hex(f"file\x1f{rel}")[:10]
+        """숫자 없는 파일 ID. 16진수 그대로 쓰면 가끔 `0212345678`처럼 숫자만 나와 출력 가드가 전화번호로 막았다
+        (2026-12-21, 테스트 수십 번에 한 번 실패). 숫자를 글자로 바꿔 어떤 번호 패턴과도 겹치지 않게 한다."""
+        return "f_" + self.keys.hmac_hex(f"file\x1f{rel}")[:10].translate(_NO_DIGITS)
 
     def _hidden(self, rel: str) -> bool:
         return self.policy.is_blocked_path(rel) or self.settings.is_excluded(rel)

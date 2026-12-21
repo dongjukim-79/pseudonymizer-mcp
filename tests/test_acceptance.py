@@ -246,3 +246,13 @@ def test_formula_kept_in_copy(svc, cfg):
     resp = json.loads(svc.apply_edits(fid(svc, PAYROLL), [{"cell": "C2", "value": "기획처"}]))
     ws = openpyxl.load_workbook(cfg.outputs / resp["change_id"] / PAYROLL).active
     assert ws["F2"].value == "=D2+E2"
+
+
+# 회귀: 파일 ID가 숫자만으로 나와 출력 가드가 전화번호로 막던 문제(2026-12-21)
+def test_file_id_never_looks_like_phone(svc, monkeypatch):
+    from pseudonymizer.detectors import detect
+
+    monkeypatch.setattr(type(svc.keys), "hmac_hex", lambda self, msg: "0212345678" + "0" * 54)
+    fid_ = svc.file_id("사대보험_명부.xlsx")
+    assert not any(c.isdigit() for c in fid_[2:]) and detect(json.dumps({"file_id": fid_})) == []
+    assert json.loads(svc.respond("list_files", {"files": [{"file_id": fid_}]}))  # 가드를 통과한다
