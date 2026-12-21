@@ -1,6 +1,6 @@
 [project]
 name = "pseudonymizer"
-version = "0.3.5"
+version = "0.3.6"
 description = "생성형 AI용 가역 가명화 엔진 + MCP 서버"
 readme = "README.md"
 license = "MIT"
