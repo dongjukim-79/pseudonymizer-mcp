@@ -1,0 +1,33 @@
+# 열 이름 규칙. 매칭은 공백 제거·대소문자 무시·부분 일치.
+# 여러 규칙이 걸리면 더 엄격한 쪽이 이긴다: drop > tokenize > generalize > scan_text > keep
+reference_date: 2026-12-31        # 만 나이 계산 기준일
+default_action: tokenize           # 규칙에 없는 열: 셀 속 개인정보 패턴만 토큰화
+columns:
+  - match: ["성명", "이름", "name"]
+    action: tokenize
+    type: 이름
+  - match: ["주민등록번호", "주민번호", "생년월일번호", "외국인등록번호"]
+    action: tokenize
+    type: 주민
+    derive: [만나이, 성별]
+  - match: ["여권번호"]
+    action: tokenize
+    type: 여권
+  - match: ["운전면허번호", "면허번호"]
+    action: tokenize
+    type: 면허
+  - match: ["비밀번호", "패스워드", "password", "인증번호", "인증코드", "otp"]
+    action: drop                    # 1등급 인증정보: AI가 쓸 일이 없어 열째 보내지 않는다
+  - match: ["연락처", "휴대폰", "전화", "계좌", "계좌번호", "주소", "이메일"]
+    action: drop
+  - match: ["입사일", "취득일"]
+    action: generalize
+    to: year
+  - match: ["병명", "질병", "장애", "산재", "노조"]
+    action: drop                    # 2등급 민감정보: 기본 차단
+  - match: ["보수월액", "급여", "기본급"]
+    action: keep
+  - match: ["비고", "사유", "메모"]
+    action: scan_text               # 셀 안 텍스트를 정규식 탐지 후 치환
+free_text_names: true               # 비고란·문서 본문 속 이름·주소를 ko-pii(로컬 규칙 기반)로 찾아 토큰화
+blocked_paths: []                   # 연구보안 등 폴더째 반출 금지 경로 (PSEUDO_ROOT 기준 상대경로)

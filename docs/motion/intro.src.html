@@ -1,0 +1,430 @@
+<meta charset="utf-8">
+<title>가명화 MCP 소개</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/*FONTS*/
+/* 배치: 머리 제목 → 16:9 영상 플레이어(캔버스 + 자막 + 조작 줄, 전체화면) → 장면 탭 → 해설 → 정해 둔 것 카드.
+   영상 화면은 영상처럼 늘 같은 밝은 화면(테마와 무관), 페이지 바탕만 테마를 따른다. 멘토링 영상 시리즈(RAG 한눈에 보기 · UWIN RAG 설계)와 같은 틀. */
+:root{
+  --brand:#006B3C; --brand-deep:#004D2B; --brand-ink:#006B3C; --yellow:#F2A900;
+  --ink:#1A1A1A; --body:#222222; --muted:#58595B; --faint:#9EA0A2; --line:#E5E5E5;
+  --bg:#F7F7F5; --surface:#FFFFFF; --on-brand:#FFFFFF;
+  --ff:Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--brand-ink:#5CB88A;--ink:#ECEFED;--body:#D9DDDA;--muted:#A3AAA6;--faint:#6E7671;--line:#2A322D;--bg:#0F1411;--surface:#161C18;color-scheme:dark}
+}
+:root[data-theme="dark"]{--brand-ink:#5CB88A;--ink:#ECEFED;--body:#D9DDDA;--muted:#A3AAA6;--faint:#6E7671;--line:#2A322D;--bg:#0F1411;--surface:#161C18;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--body);font-family:var(--ff);font-size:15px;line-height:1.7;letter-spacing:-0.02em;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:40px 64px}
+main{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{color:var(--ink);margin:0;text-wrap:balance}
+p{margin:0}
+.head{display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-size:13px;font-weight:600;color:var(--brand-ink);letter-spacing:0}
+h1{font-size:40px;font-weight:700;line-height:1.25;letter-spacing:-0.8px}
+.lead{font-size:17px;line-height:1.65;color:var(--muted);max-width:64ch}
+
+.player{background:#111613;border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.screen{position:relative;width:100%;aspect-ratio:16/9;max-width:100%;margin:0 auto;background:#FFFFFF}
+canvas{display:block;width:100%;height:100%}
+.sub{position:absolute;left:50%;bottom:3.2%;transform:translateX(-50%);max-width:82%;width:max-content;
+  background:rgba(26,26,26,.82);color:#FFFFFF;border-radius:4px;padding:.35em .8em;text-align:center;
+  font-size:calc(var(--sw,1000px) * .019);line-height:1.5;font-weight:600;letter-spacing:-0.01em;pointer-events:none}
+.sub:empty{display:none}
+.bigplay{position:absolute;inset:0;margin:auto;width:clamp(56px,11%,96px);height:clamp(56px,11%,96px);border-radius:50%;
+  background:var(--brand);border:0;cursor:pointer;display:grid;place-items:center;padding:0}
+.bigplay svg{width:42%;height:42%;margin-left:8%;pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;background:#111613;color:#FFFFFF}
+.bar button{font-family:var(--ff);font-size:14px;font-weight:600;letter-spacing:-0.2px;border-radius:4px;cursor:pointer;height:36px;padding:0 12px;line-height:1;
+  background:transparent;color:#FFFFFF;border:1px solid rgba(255,255,255,.35)}
+.bar .play{background:var(--brand);border-color:var(--brand);min-width:84px}
+.bar button[aria-pressed="true"].tog{background:#FFFFFF;color:#111613;border-color:#FFFFFF}
+.bar button:focus-visible,.bigplay:focus-visible,.tab:focus-visible,#scrub:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.time{font-size:13px;color:#C9CFCB;font-variant-numeric:tabular-nums;white-space:nowrap}
+#scrub{flex:1 1 180px;min-width:0;accent-color:var(--brand)}
+.vgroup{display:flex;align-items:center}
+.vgroup .vbtn{border-radius:0;font-weight:400}
+.vgroup .vbtn:first-child{border-radius:4px 0 0 4px}
+.vgroup .vbtn:last-child{border-radius:0 4px 4px 0;margin-left:-1px}
+.vgroup .vbtn[aria-pressed="true"]{background:#FFFFFF;color:#111613;border-color:#FFFFFF;font-weight:600}
+.player.fs{position:fixed;inset:0;z-index:1000;border-radius:0;background:#000;justify-content:center}
+.player:fullscreen{position:static;background:#000;justify-content:center}
+.player.fs .screen{width:min(100vw, calc((100vh - 56px) * 16 / 9));flex:0 0 auto}
+.player.fs .bar{position:absolute;left:0;right:0;bottom:0;background:rgba(17,22,19,.92)}
+.player.fs.idle .bar{opacity:0;transition:opacity .4s}
+.player.fs.idle{cursor:none}
+
+.tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font-family:var(--ff);font-size:14px;padding:0 12px;height:44px;white-space:nowrap;cursor:pointer}
+.tab[aria-selected="true"]{color:var(--brand-ink);border-bottom-color:var(--brand-ink);font-weight:600}
+.tab span{font-variant-numeric:tabular-nums;margin-right:6px;color:var(--faint)}
+.tab[aria-selected="true"] span{color:var(--brand-ink)}
+
+.narr{display:flex;flex-direction:column;gap:8px;max-width:72ch}
+.narr .step{font-size:13px;font-weight:600;color:var(--brand-ink)}
+.narr h2{font-size:22px;font-weight:600;line-height:1.4;letter-spacing:-0.44px}
+.narr p{font-size:17px;line-height:1.75}
+
+.terms{display:flex;flex-direction:column;gap:16px}
+.terms h2{font-size:28px;font-weight:700;letter-spacing:-0.56px;line-height:1.35}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px 24px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.card h3{font-size:18px;font-weight:600;letter-spacing:-0.36px}
+.card .en{font-size:12px;font-weight:600;color:var(--brand-ink);letter-spacing:0}
+.card p{color:var(--muted)}
+.card a{color:var(--brand-ink)}
+.src{margin-top:4px}
+.note{font-size:13px;color:var(--muted)}
+@media (max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){
+  h1{font-size:30px;letter-spacing:-0.6px}
+  .grid{grid-template-columns:1fr}
+  .bar{gap:8px;padding:8px 10px}
+  .bar button{height:34px;padding:0 10px;font-size:13px}
+  .time{order:9}
+}
+</style>
+
+<main>
+  <header class="head">
+    <p class="eyebrow">교직원 안내 · 가명화 MCP</p>
+    <h1>가명화 MCP 소개</h1>
+    <p class="lead">생성형 AI로 명부·급여 엑셀을 다룰 때 개인정보 원본은 내 PC에 두고 Claude에는 토큰만 보내는 도구입니다. 무엇을 해 주는지, 어떻게 설치하고 쓰는지, 꼭 지킬 것은 무엇인지 3분 남짓으로 소개합니다. 화면의 이름과 번호는 모두 지어낸 값입니다.</p>
+  </header>
+
+  <section class="player" id="player" aria-label="영상 플레이어">
+    <div class="screen" id="screen">
+      <canvas id="cv" role="img" aria-label="가명화 MCP가 무엇이고 어떻게 설치하고 쓰는지 소개하는 애니메이션. 아래 해설에 같은 내용이 글로 있습니다."></canvas>
+      <div class="sub" id="sub" aria-hidden="true"></div>
+      <button class="bigplay" id="bigplay" type="button" aria-label="재생"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z" fill="#FFFFFF"/></svg></button>
+    </div>
+    <div class="bar">
+      <button id="play" class="play" type="button">재생</button>
+      <button id="prev" type="button" aria-label="이전 장면">이전</button>
+      <button id="next" type="button" aria-label="다음 장면">다음</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
+      <span id="time" class="time">0:00 / 0:00</span>
+      <div class="vgroup" id="voices" role="group" aria-label="목소리"></div>
+      <button id="cc" class="tog" type="button" aria-pressed="true">자막</button>
+      <button id="mute" type="button" aria-pressed="false">소리 끄기</button>
+      <button id="fs" type="button">전체화면</button>
+    </div>
+  </section>
+
+  <div class="tabs" id="tabs" role="tablist" aria-label="장면 선택"></div>
+
+  <section class="narr" aria-live="polite">
+    <p class="step" id="nStep"></p>
+    <h2 id="nTitle"></h2>
+    <p id="nText"></p>
+  </section>
+
+  <section class="terms">
+    <h2>시작하기 전에</h2>
+    <div class="grid">
+      <div class="card"><p class="en">준비</p><h3>Claude Desktop + 확장 파일</h3><p>가명화 MCP 확장 파일(pseudonymizer-<i>버전</i>.mcpb)을 Claude Desktop(macOS·Windows)에서 열어 설치하고, 원본 폴더와 작업 폴더를 고른 뒤 켭니다. 처음 확인 화면이 저절로 열립니다.</p></div>
+      <div class="card"><p class="en">폴더</p><h3>~/가명화/원본 · ~/가명화/작업</h3><p>폴더 이름에는 사람 이름·번호를 넣지 않고, OneDrive·iCloud 같은 동기화 폴더 안에 두지 않습니다. 작업 폴더에는 매핑표·사본·백업·감사 로그가 생깁니다.</p></div>
+      <div class="card"><p class="en">부탁하는 말</p><h3>"가명화 MCP로 … 열어 줘"</h3><p>파일은 원본 폴더에만 두고, 채팅창에는 첨부하지 않습니다. 가명화 채팅에서는 다른 파일 도구를 꺼 둡니다.</p></div>
+      <div class="card"><p class="en">승인</p><h3>"설정 창 열어 줘"</h3><p>Claude가 고친 내용은 설정 창 「승인 대기」에서 전·후를 보고 승인해야 원본에 들어갑니다. 실명 조회도 이 창에서만.</p></div>
+      <div class="card"><p class="en">문서</p><h3>검토 후 공개</h3><p>회의록·보고서·스캔본은 설정 창 「파일」에서 놓친 이름을 더하고 공개해야 Claude가 읽을 수 있습니다.</p></div>
+      <div class="card"><p class="en">다른 앱에서</p><h3>Excel은 사본, Claude Code는 start.sh</h3><p>Claude for Excel은 설정 창 「파일」의 「Excel용 사본」으로 만든 가명화 사본만 열고, 고친 뒤 「Excel 사본」 화면에서 「가져오기」를 누릅니다. Claude Code는 <code>pseudo claude-code &lt;폴더&gt;</code> 묶음의 start.sh로만 엽니다.</p></div>
+    </div>
+    <h2>출처</h2>
+    <div class="grid src">
+      <div class="card"><p class="en">참고한 문서</p><h3>개인정보보호위원회</h3><p>「생성형 AI 개발·활용을 위한 개인정보 처리 안내서」(2025.8)와 보도자료(2025.8.6), 「생성형 AI 서비스 이용자를 위한 개인정보 보호 가이드」(2026 개인정보 보호주간 카드뉴스)</p></div>
+      <div class="card"><p class="en">참고한 문서</p><h3>가명화 MCP 설계 문서</h3><p>docs/01 법령 기준 등급표 · 02 보안 구조 · 03 가명화 기법 · 04 1단계 명세 · 05 시연 리뷰 · 06 설정 창과 도구 · 07 오픈소스 조사</p></div>
+      <div class="card"><p class="en">참고한 GitHub 공개 자료</p><h3>한국어 탐지·복원</h3><p><a href="https://github.com/Marker-Inc-Korea/ko-pii">Marker-Inc-Korea/ko-pii</a>(이름·주소 탐지, MIT, 의존성으로 사용), <a href="https://github.com/LeeGyeongPil/ko-pii-roundtrip">LeeGyeongPil/ko-pii-roundtrip</a>(복원 뒤 조사 교정)</p></div>
+      <div class="card"><p class="en">참고한 GitHub 공개 자료</p><h3>점검 목록·벤치</h3><p><a href="https://github.com/parkjui92/deident">parkjui92/deident</a>(숨은 자리 점검 목록), <a href="https://github.com/back2zion/ko-pii-guard">back2zion/ko-pii-guard</a>(합성 벤치·파일명 사례). 조사한 37건 전체는 docs/07_oss-survey.md</p></div>
+      <div class="card"><p class="en">만든 도구</p><h3>글꼴·음성</h3><p>글꼴 Pretendard(OFL), 나레이션 Qwen3-TTS(학교 DGX에서 로컬 생성)</p></div>
+    </div>
+    <p class="note">법률 자문이 아닙니다. 화면의 이름과 번호는 모두 지어낸 값입니다.</p>
+  </section>
+</main>
+
+<script>
+(function(){
+const FF='Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
+const MONO='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+const cv=document.getElementById('cv'); const ctx=cv.getContext('2d');
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const W=1280,H=720,PAD=56;
+let scale=1;
+const C={bg:'#FFFFFF',page:'#F7F7F5',ink:'#1A1A1A',body:'#222222',muted:'#58595B',faint:'#9EA0A2',line:'#E5E5E5',
+  brand:'#006B3C',deep:'#004D2B',tint:'rgba(0,107,60,.07)',tint2:'rgba(0,107,60,.14)',yellow:'#F2A900',ytint:'#FFF4D6',ydeep:'#8A5A00',
+  red:'#E63946',rtint:'#FDECEE',cloud:'#F1F2F4',on:'#FFFFFF'};
+
+/* ---------- 도우미 ---------- */
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const ease=p=>1-Math.pow(1-p,3);
+const inout=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+const back=p=>{const c=1.4;return 1+(c+1)*Math.pow(p-1,3)+c*Math.pow(p-1,2)};
+const lerp=(a,b,p)=>a+(b-a)*p;
+function setFont(size,w,mono){ctx.font=`${w||400} ${size}px ${mono?MONO:FF}`;if('letterSpacing' in ctx)ctx.letterSpacing=mono?'0px':((size>=22?-0.02*size:-0.01*size).toFixed(2)+'px')}
+function wrap(str,maxW){const out=[];for(const para of String(str).split('\n')){let line='';for(const wd of para.split(' ')){const test=line?line+' '+wd:wd;
+  if(ctx.measureText(test).width<=maxW){line=test;continue}if(line){out.push(line);line=''}
+  if(ctx.measureText(wd).width<=maxW){line=wd;continue}for(const ch of wd){const t2=line+ch;if(ctx.measureText(t2).width>maxW&&line){out.push(line);line=ch}else line=t2}}out.push(line)}return out}
+function text(str,x,y,o={}){const size=o.size||18;setFont(size,o.w,o.mono);ctx.fillStyle=o.col||C.ink;ctx.textAlign=o.align||'left';ctx.textBaseline=o.base||'top';
+  const lines=o.maxW?wrap(str,o.maxW):String(str).split('\n');const lh=size*(o.lh||1.45);const a=ctx.globalAlpha;if(o.alpha!=null)ctx.globalAlpha=a*clamp(o.alpha);
+  lines.forEach((ln,i)=>ctx.fillText(ln,x,y+i*lh));ctx.globalAlpha=a;return lines.length*lh}
+function tw(str,size,w,mono){setFont(size,w,mono);return ctx.measureText(str).width}
+function rr(x,y,w,h,r,fill,stroke,lw,dash){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.setLineDash(dash||[]);ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke();ctx.setLineDash([])}}
+function alpha(a,fn){if(a<=0)return;ctx.save();ctx.globalAlpha*=clamp(a);fn();ctx.restore()}
+function line(x1,y1,x2,y2,col,lw,p=1,dash){if(p<=0)return;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(lerp(x1,x2,p),lerp(y1,y2,p));ctx.setLineDash(dash||[]);ctx.strokeStyle=col;ctx.lineWidth=lw||2;ctx.stroke();ctx.setLineDash([])}
+function head(x,y,a,col,s=11){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-s*Math.cos(a-.45),y-s*Math.sin(a-.45));ctx.lineTo(x-s*Math.cos(a+.45),y-s*Math.sin(a+.45));ctx.closePath();ctx.fillStyle=col;ctx.fill()}
+function arrow(x1,y1,x2,y2,col,lw,p=1,dash){if(p<=0)return;line(x1,y1,x2,y2,col,lw,p,dash);head(lerp(x1,x2,p),lerp(y1,y2,p),Math.atan2(y2-y1,x2-x1),col)}
+function check(x,y,col=C.brand,s=1){ctx.beginPath();ctx.moveTo(x-7*s,y);ctx.lineTo(x-2*s,y+5*s);ctx.lineTo(x+8*s,y-6*s);ctx.strokeStyle=col;ctx.lineWidth=2.8*s;ctx.lineCap='round';ctx.stroke();ctx.lineCap='butt'}
+function cross(x,y,col=C.red,s=1){ctx.beginPath();ctx.moveTo(x-6*s,y-6*s);ctx.lineTo(x+6*s,y+6*s);ctx.moveTo(x+6*s,y-6*s);ctx.lineTo(x-6*s,y+6*s);ctx.strokeStyle=col;ctx.lineWidth=2.8*s;ctx.lineCap='round';ctx.stroke();ctx.lineCap='butt'}
+function header(t,tag,title){const p=ease(seg(t,0,.7));alpha(p,()=>{ctx.translate(0,(1-p)*12);chip(tag,PAD,PAD-14,C.brand,{size:15});text(title,PAD,PAD+30,{size:34,w:700,maxW:W-2*PAD,lh:1.3})})}
+/* 칩: kind = real(실값·빨강) | tok(토큰·노랑) | call(도구 호출·초록 테두리) | plain */
+function chip(str,x,y,col,o={}){const s=o.size||14;const mono=o.mono;const w=tw(str,s,600,mono)+s*1.3,h=s*1.9;
+  const xx=o.align==='right'?x-w:o.align==='center'?x-w/2:x;rr(xx,y,w,h,4,o.fill||null,o.fill?(o.stroke||null):col,1.4);
+  text(str,xx+w/2,y+h/2,{size:s,w:600,mono,col:o.tcol||(o.fill?C.on:col),align:'center',base:'middle'});return w}
+function tag(str,x,y,kind,o={}){const s=o.size||15;
+  if(kind==='real')return chip(str,x,y,C.red,{size:s,fill:C.rtint,stroke:C.red,tcol:C.red,align:o.align,mono:o.mono});
+  if(kind==='tok')return chip(str,x,y,C.ydeep,{size:s,fill:C.ytint,stroke:C.yellow,tcol:C.ydeep,align:o.align,mono:true});
+  if(kind==='call')return chip(str,x,y,C.brand,{size:s,fill:C.bg,stroke:C.brand,tcol:C.brand,align:o.align,mono:true});
+  return chip(str,x,y,C.muted,{size:s,align:o.align})}
+function packet(str,kind,x0,y0,x1,y1,p,o={}){if(p<=0||p>=1&&!o.stay)return;const q=inout(clamp(p));const x=lerp(x0,x1,q),y=lerp(y0,y1,q)-Math.sin(q*Math.PI)*(o.arc||0);
+  alpha(o.stay?1:Math.min(1,p*6,(1-p)*6),()=>tag(str,x,y-14,kind,{size:o.size||15,align:'center'}))}
+function fileIcon(x,y,ext,col,a=1,w=58,h=72){alpha(a,()=>{rr(x,y,w,h,5,C.bg,col,1.5);ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(x,y+h-24,w,24,[0,0,5,5]);ctx.fill();text(ext,x+w/2,y+h-12,{size:12,w:700,col:C.on,align:'center',base:'middle'});
+  for(let i=0;i<3;i++)rr(x+10,y+12+i*10,w-(i===2?28:20),3,1.5,C.line,null)})}
+function lock(x,y,s,col){rr(x-s*.5,y-s*.1,s,s*.8,s*.12,col,null);ctx.beginPath();ctx.arc(x,y-s*.1,s*.3,Math.PI,0);ctx.strokeStyle=col;ctx.lineWidth=s*.12;ctx.stroke()}
+function key(x,y,s,col){ctx.beginPath();ctx.arc(x,y,s*.28,0,Math.PI*2);ctx.strokeStyle=col;ctx.lineWidth=s*.12;ctx.stroke();line(x+s*.28,y,x+s,y,col,s*.12);line(x+s*.75,y,x+s*.75,y+s*.25,col,s*.12);line(x+s*.95,y,x+s*.95,y+s*.2,col,s*.12)}
+function bubble(x,y,w,str,o={}){const s=o.size||16;setFont(s,500);const lines=wrap(str,w-28);const h=lines.length*s*1.45+20;
+  rr(x,y,w,h,10,o.fill||C.bg,o.stroke||C.line,1.2);text(lines.join('\n'),x+14,y+10,{size:s,w:500,col:o.col||C.body});return h}
+
+/* ---------- 소개 영상 장면 (intro.src.html에 build_motion.py가 끼워 넣는다) ---------- */
+function card(x,y,w,h,hi){rr(x,y,w,h,10,C.bg,hi?C.brand:C.line,hi?2.4:1.2)}
+function toggle(x,y,on){rr(x,y,44,24,12,on?C.brand:'#D4D6D8',null);ctx.beginPath();ctx.arc(on?x+32:x+12,y+12,9,0,Math.PI*2);ctx.fillStyle=C.on;ctx.fill()}
+function clip(x,y,col){ctx.beginPath();ctx.lineWidth=3;ctx.strokeStyle=col;ctx.lineCap='round';
+  ctx.moveTo(x+6,y+18);ctx.lineTo(x+6,y+4);ctx.arc(x+12,y+4,6,Math.PI,0);ctx.lineTo(x+18,y+26);ctx.arc(x+11,y+26,7,0,Math.PI);ctx.lineTo(x+4,y+8);ctx.stroke();ctx.lineCap='butt'}
+function folder(x,y,w,h,col,label){ctx.beginPath();ctx.moveTo(x,y+10);ctx.lineTo(x,y+h);ctx.lineTo(x+w,y+h);ctx.lineTo(x+w,y+14);ctx.lineTo(x+w*.45,y+14);ctx.lineTo(x+w*.38,y+4);ctx.lineTo(x+6,y+4);ctx.closePath();
+  ctx.fillStyle=col;ctx.fill();if(label)text(label,x+w/2,y+h+10,{size:14,w:600,col:C.body,align:'center',mono:true})}
+function pcCloud(t){const a=ease(seg(t,0,.6));alpha(a,()=>{rr(PAD,150,560,430,10,C.tint,null);rr(664,150,W-PAD-664,430,10,C.cloud,null);
+  text('내 PC',PAD+18,162,{size:15,w:700,col:C.brand});text('클라우드 (Claude)',682,162,{size:15,w:700,col:C.muted});line(640,140,640,592,C.muted,2,1,[7,6])})}
+
+const S=[];
+/* 1 */ S.push({name:'들어가며',dur:15,title:'원본은 내 PC에, Claude에는 토큰만',
+ draw(t){header(t,'가명화 MCP 소개','원본은 내 PC에, Claude에는 토큰만');
+  const y=250;
+  alpha(ease(seg(t,.6,1.4)),()=>{fileIcon(96,y,'XLSX',C.brand);text('사대보험_명부.xlsx',125,y+86,{size:14,col:C.muted,align:'center'});
+    fileIcon(236,y,'XLSX',C.brand);text('급여대장.xlsx',265,y+86,{size:14,col:C.muted,align:'center'})});
+  alpha(ease(seg(t,1.6,2.4)),()=>{bubble(80,y+130,300,'AI로 정리하고 싶은데\n개인정보가 밖으로 나가면?',{size:17,fill:C.ytint,stroke:C.yellow})});
+  arrow(400,y+40,500,y+40,C.brand,2.6,ease(seg(t,3,3.8)));
+  alpha(ease(seg(t,3.6,4.4)),()=>{rr(512,y-20,256,130,10,C.bg,C.brand,2.6);lock(640,y+22,30,C.brand);text('가명화 MCP',640,y+62,{size:24,w:700,align:'center'})});
+  arrow(780,y+40,880,y+40,C.yellow,2.6,ease(seg(t,4.6,5.4)));
+  alpha(ease(seg(t,5.2,6)),()=>{rr(892,y-20,300,130,10,C.cloud,null);text('Claude',912,y-6,{size:15,w:700,col:C.muted});
+    tag('⟦이름_7f3a9c⟧',912,y+28,'tok');tag('⟦주민_a41c07⟧',912,y+70,'tok')});
+  alpha(ease(seg(t,7,8)),()=>text('원본은 MCP 뒤에, Claude에는 토큰만',640,500,{size:30,w:700,col:C.brand,align:'center'}))}});
+/* 2 */ S.push({name:'왜 필요한가',dur:16,title:'채팅창에 붙이면 그대로 클라우드로',
+ draw(t){header(t,'왜 필요한가','채팅창에 붙이면 그대로 클라우드로');pcCloud(t);
+  alpha(ease(seg(t,.6,1.4)),()=>{fileIcon(120,230,'XLSX',C.brand);text('사대보험_명부.xlsx',149,316,{size:14,col:C.muted,align:'center'})});
+  const vals=[['홍길동',0],['900101-1234561',1],['010-0000-1234',1]];
+  vals.forEach((v,i)=>{const p=seg(t,2+i*.9,4.4+i*.9);packet(v[0],'real',220,262,820,236+i*62,p,{arc:50,stay:true,size:15})});
+  alpha(ease(seg(t,6,7)),()=>{clip(300,380,C.red);text('채팅에 첨부',340,386,{size:16,w:600,col:C.red})});
+  alpha(ease(seg(t,7,8)),()=>{text('실명·주민번호·연락처가\n그대로 서버에 남는다',700,420,{size:20,w:700,col:C.red,lh:1.4})});
+  alpha(ease(seg(t,9.5,10.5)),()=>{rr(PAD,600,W-2*PAD,44,8,C.page,C.line,1);text('개인정보위 「생성형 AI 서비스 이용자를 위한 개인정보 보호 가이드」 — 주민등록번호·계좌번호·비밀번호는 아예 입력하지 않기',W/2,622,{size:15,w:600,col:C.body,align:'center',base:'middle'})})}});
+/* 3 */ S.push({name:'세 단계',dur:15,title:'가린다 → 일한다 → 되돌린다',
+ draw(t){header(t,'어떻게 일하나','가린다 → 일한다 → 되돌린다');
+  const X=[PAD,PAD+400,PAD+800],L=[['1','가린다','내 PC'],['2','일한다','Claude'],['3','되돌린다','내 PC']];
+  L.forEach((l,i)=>{const s=1+i*2.6;const p=back(clamp(seg(t,s,s+.9)));alpha(seg(t,s,s+.5),()=>{ctx.save();ctx.translate(0,(1-p)*20);const x=X[i],y=190;
+    rr(x,y,368,330,10,i===1?C.cloud:C.tint,null);text(l[0],x+24,y+20,{size:40,w:700,col:i===1?C.muted:C.brand});text(l[1],x+24,y+78,{size:28,w:700});text(l[2],x+344,y+30,{size:14,w:600,col:C.muted,align:'right'});
+    if(i===0){tag('홍길동',x+24,y+140,'real');text('→',x+120,y+146,{size:20,w:700,col:C.muted});tag('⟦이름_7f3a9c⟧',x+150,y+140,'tok');tag('900101-…',x+24,y+190,'real',{mono:true});text('→',x+136,y+196,{size:20,w:700,col:C.muted});tag('⟦주민_a41c07⟧',x+166,y+190,'tok')}
+    if(i===1){bubble(x+24,y+136,320,'⟦이름_7f3a9c⟧ 직급을 팀장으로',{size:16,fill:'#E8F3EC',stroke:'rgba(0,107,60,.3)'});text('실명 없이 분석·수정안',x+24,y+214,{size:16,w:600,col:C.muted})}
+    if(i===2){tag('⟦이름_7f3a9c⟧',x+24,y+140,'tok');text('→',x+180,y+146,{size:20,w:700,col:C.muted});tag('홍길동',x+210,y+140,'real');fileIcon(x+24,y+192,'COPY',C.brand,1,40,50);text('사본에 저장 → 승인',x+76,y+212,{size:16,w:600,col:C.body})}
+    ctx.restore()});if(i<2)arrow(X[i]+372,355,X[i+1]-6,355,C.brand,2.4,ease(seg(t,s+1.2,s+2)))})}});
+/* 4 */ S.push({name:'무엇을 가리나',dur:16,title:'토큰으로 바꾸거나, 아예 보내지 않거나',
+ draw(t){header(t,'무엇을 가리나','토큰으로 바꾸거나, 아예 보내지 않거나');
+  const R=[{k:'토큰으로',c:['이름','주민·외국인등록번호'],kind:'tok',note:'열 이름으로 찾는다'},
+           {k:'보내지 않는 열',c:['연락처','계좌번호','주소','병명','장애'],kind:'block',note:'민감정보 열 포함 · 값 없음'},
+           {k:'칸 속에서도',c:['주민번호','전화','이메일','계좌·카드번호'],kind:'tok',note:'비고·메모 칸을 검사'},
+           {k:'남기는 값',c:['만 36세','남'],kind:'plain',note:'주민번호에서 계산 · 판단에 필요한 것만'}];
+  R.forEach((r,i)=>{const y=180+i*104;const s=.8+i*1.8;alpha(ease(seg(t,s,s+.8)),()=>{rr(PAD,y,W-2*PAD,88,10,C.bg,C.line,1.2);
+    text(r.k,PAD+24,y+30,{size:20,w:700,col:r.kind==='block'?C.red:r.kind==='plain'?C.brand:C.ydeep});
+    let x=PAD+200;r.c.forEach((c,j)=>{alpha(ease(seg(t,s+.3+j*.25,s+.8+j*.25)),()=>{let w;
+      if(r.kind==='block'){w=tw(c,16,600)+30;rr(x,y+26,w,36,6,C.page,C.line,1);text(c,x+w/2,y+44,{size:16,w:600,col:C.faint,align:'center',base:'middle'});line(x+8,y+44,x+w-8,y+44,C.red,2.4,ease(seg(t,s+.8+j*.25,s+1.2+j*.25)))}
+      else if(r.kind==='plain'){w=tag(c,x,y+26,'call',{size:16})}
+      else{w=tag(c,x,y+26,'tok',{size:15})}
+      x+=w+14})});
+    alpha(ease(seg(t,s+1.2,s+1.8)),()=>text(r.note,W-PAD-24,y+34,{size:14,w:600,col:C.faint,align:'right'}))})})}});
+/* 5 */ S.push({name:'할 수 있는 일',dur:17,title:'토큰만으로도 일은 다 된다',
+ draw(t){header(t,'할 수 있는 일','토큰만으로도 일은 다 된다');
+  const Q=['보수월액 상위 5명 알려 줘','1위 직급을 부장으로 바꿔 줘','회의록 요약해 줘','결과로 새 문서 만들어 줘'];
+  Q.forEach((q,i)=>{alpha(ease(seg(t,.8+i*1.2,1.6+i*1.2)),()=>{bubble(PAD,180+i*72,470,q,{size:17})})});
+  alpha(ease(seg(t,2,3)),()=>{rr(600,180,624,210,10,C.cloud,null);text('Claude가 받는 표',620,194,{size:14,w:700,col:C.muted});
+    [['⟦이름_ce8e98⟧','기획처','팀장','7,477,000'],['⟦이름_10f867⟧','경영대학','대리','7,403,000'],['⟦이름_c1831c⟧','인문대학','팀장','7,355,000']].forEach((r,i)=>{const y=228+i*50;
+      tag(r[0],620,y,'tok',{size:14});text(r[1],820,y+8,{size:16,w:600});text(r[2],930,y+8,{size:16,w:600});text(r[3],1200,y+8,{size:16,w:600,align:'right'})})});
+  alpha(ease(seg(t,8,9)),()=>{rr(600,410,624,170,10,C.bg,C.brand,2);text('같은 사람 = 어느 파일에서든 같은 토큰',620,428,{size:18,w:700,col:C.brand});
+    fileIcon(624,470,'XLSX',C.brand,1,40,50);text('명부',644,530,{size:13,col:C.muted,align:'center'});fileIcon(780,470,'DOCX',C.brand,1,40,50);text('회의록',800,530,{size:13,col:C.muted,align:'center'});
+    tag('⟦이름_d2f75e⟧',900,486,'tok');line(668,495,776,495,C.yellow,2.4,ease(seg(t,9.5,10.5)),[6,4])})}});
+/* 6 */ S.push({name:'설치',dur:15,title:'한 번 설치하고 폴더 두 개만 고르기',
+ draw(t){header(t,'설치','한 번 설치하고 폴더 두 개만 고르기');
+  const st=[['1','확장 파일 열기'],['2','폴더 고르기'],['3','켜기'],['4','항상 허용']];
+  st.forEach((s,i)=>{const x=PAD+i*296,y=190,s0=.8+i*2.4;alpha(ease(seg(t,s0,s0+.8)),()=>{card(x,y,276,330,seg(t,s0,s0+2.4)>0&&seg(t,s0+2.4,s0+2.6)===0);
+    text(s[0],x+22,y+18,{size:34,w:700,col:C.brand});text(s[1],x+22,y+72,{size:21,w:700});
+    if(i===0){fileIcon(x+22,y+130,'MCPB',C.brand);text('pseudonymizer\n.mcpb',x+96,y+136,{size:15,mono:true,col:C.body,lh:1.4});text('Claude Desktop에서 열기',x+22,y+240,{size:15,col:C.muted})}
+    if(i===1){text('원본 폴더',x+22,y+126,{size:14,col:C.faint});rr(x+22,y+148,232,40,6,C.page,C.line,1);text('~/가명화/원본',x+36,y+158,{size:16,mono:true});
+      text('작업 폴더',x+22,y+206,{size:14,col:C.faint});rr(x+22,y+228,232,40,6,C.page,C.line,1);text('~/가명화/작업',x+36,y+238,{size:16,mono:true})}
+    if(i===2){text('설정 → 확장',x+22,y+130,{size:16,col:C.muted});text('가명화 MCP',x+22,y+178,{size:18,w:600});toggle(x+200,y+178,seg(t,s0+1,s0+1.2)>0)}
+    if(i===3){key(x+40,y+150,40,C.brand);text('키체인',x+100,y+140,{size:16,w:600});rr(x+22,y+210,232,44,6,C.brand,null);text('항상 허용',x+138,y+232,{size:17,w:700,col:C.on,align:'center',base:'middle'});
+      text('처음 한 번만',x+22,y+276,{size:15,col:C.muted})}})});
+  alpha(ease(seg(t,11,12)),()=>text('폴더 이름은 내용을 짐작할 수 없게',W/2,560,{size:20,w:700,col:C.brand,align:'center'}))}});
+/* 7 */ S.push({name:'쓰는 법',dur:15,title:'원본 폴더에 넣고, 채팅에서 부탁하기',
+ draw(t){header(t,'쓰는 법','원본 폴더에 넣고, 채팅에서 부탁하기');pcCloud(t);
+  alpha(ease(seg(t,.6,1.4)),()=>folder(150,220,150,110,C.brand,'~/가명화/원본'));
+  const p=seg(t,1.4,3);if(p>0&&p<1){const q=inout(p);fileIcon(lerp(380,200,q),lerp(200,250,q),'XLSX',C.brand,1,40,50)}
+  alpha(ease(seg(t,3,3.6)),()=>text('파일은 여기에만',225,372,{size:16,w:600,col:C.brand,align:'center'}));
+  alpha(ease(seg(t,4,5)),()=>bubble(700,220,480,'가명화 MCP로 사대보험 명부 열어 줘',{size:17}));
+  packet('read_file','call',700,320,330,280,seg(t,5.2,6.8),{arc:30});
+  packet('⟦이름_…⟧ · 만 36세 · 남','tok',330,300,900,330,seg(t,7,8.8),{arc:30,size:14});
+  alpha(ease(seg(t,8.8,9.6)),()=>bubble(720,320,460,'⟦이름_ce8e98⟧ 외 49명을 읽었어요',{size:16,fill:'#E8F3EC',stroke:'rgba(0,107,60,.3)'}));
+  alpha(ease(seg(t,9.4,10.2)),()=>{check(124,478,C.brand,1.6);text('부탁도 실명 대신 토큰으로',160,462,{size:20,w:700,col:C.brand});text('누구인지는 설정 창 「조회」에서 확인',160,492,{size:15,col:C.muted})});
+  alpha(ease(seg(t,11,12)),()=>{clip(110,518,C.red);cross(124,556,C.red,1.4);text('채팅창에 직접 첨부하지 않기',160,530,{size:20,w:700,col:C.red})})}});
+/* 8 */ S.push({name:'원본 반영',dur:17,title:'원본은 사람이 승인해야 바뀐다',
+ draw(t){header(t,'승인','원본은 사람이 승인해야 바뀐다');
+  alpha(ease(seg(t,.3,1)),()=>bubble(800,170,300,'설정 창 열어 줘',{size:16}));
+  alpha(ease(seg(t,1,1.8)),()=>{rr(PAD,170,700,380,10,C.bg,C.line,1.2);rr(PAD,170,700,44,[10,10,0,0],C.page,null);text('설정 창 · 승인 대기   (내 PC 화면 · 127.0.0.1)',PAD+18,183,{size:15,w:700,col:C.body});
+    text('위치     이전        이후',PAD+24,236,{size:14,col:C.faint});text('F38     팀장   →   부장',PAD+24,262,{size:20,w:700,mono:true});text('홍길동 · 기획처',PAD+24,300,{size:16,w:600,col:C.red});
+    text('실명은 이 창에서만 보인다',PAD+24,332,{size:14,col:C.muted})});
+  const pr=seg(t,4,4.3);alpha(ease(seg(t,2.6,3.4)),()=>{rr(PAD+24,380,240,48,6,pr>0?C.deep:C.brand,null);text(pr>0?'승인됨':'승인 · 원본 반영',PAD+144,404,{size:17,w:700,col:C.on,align:'center',base:'middle'})});
+  alpha(ease(seg(t,5,5.8)),()=>{fileIcon(PAD+300,370,'BAK',C.muted,1,40,50);text('backups/에\n이전 원본',PAD+350,376,{size:14,col:C.muted,lh:1.4})});
+  packet('백업 후 반영','real',PAD+560,404,920,300,seg(t,6,8),{arc:30,size:14});
+  alpha(ease(seg(t,7.8,8.6)),()=>{fileIcon(900,250,'XLSX',C.brand);text('원본 F38 = 부장',930,340,{size:17,w:700,col:C.brand,align:'center'})});
+  alpha(ease(seg(t,10,11)),()=>{rr(800,410,424,140,10,C.ytint,null);text('문서는 검토 후 공개',820,428,{size:19,w:700,col:C.ydeep});
+    text('회의록·스캔본은 설정 창에서\n놓친 이름을 더하고 공개해야 읽힌다',820,466,{size:15,col:C.body,lh:1.5})})}});
+/* 9 */ S.push({name:'Excel에서',dur:16,title:'Claude for Excel에서는 가명화 사본을 연다',
+ draw(t){header(t,'Claude for Excel','Excel에서는 가명화 사본을 연다');
+  alpha(ease(seg(t,.6,1.4)),()=>{fileIcon(112,190,'XLSX',C.brand);text('원본',141,272,{size:14,w:600,col:C.muted,align:'center'})});
+  alpha(ease(seg(t,1.4,2.2)),()=>{cross(196,200,C.red,1.6);text('원본은 Excel로\n열지 않기',PAD+14,306,{size:18,w:700,col:C.red,lh:1.35});
+    text('추가 기능은 열린 파일을\n그대로 읽는다',PAD+14,366,{size:14,col:C.muted,lh:1.45})});
+  alpha(ease(seg(t,2.8,3.4)),()=>{text('설정 창 「파일」에서',328,162,{size:12,w:600,col:C.muted,align:'center'});tag('Excel용 사본',328,184,'call',{size:13,align:'center'})});
+arrow(256,226,400,226,C.brand,2.6,ease(seg(t,3,3.8)));
+  /* Excel 창 */
+  alpha(ease(seg(t,3.6,4.4)),()=>{rr(410,160,814,310,10,C.bg,C.line,1.2);rr(410,160,814,36,[10,10,0,0],C.brand,null);
+    text('사대보험_명부_가명화_e_….xlsx',428,170,{size:14,w:700,col:C.on});
+    const cols=[['',30],['성명',150],['주민등록번호',150],['부서',90],['직급',80]];let x=420;
+    cols.forEach(c=>{rr(x,206,c[1],32,0,C.page,C.line,1);text(c[0],x+c[1]/2,222,{size:13,w:700,col:C.muted,align:'center',base:'middle'});x+=c[1]});
+    const rows=[['⟦이름_ce8e98⟧','⟦주민_a41c07⟧','기획처','팀장'],['⟦이름_10f867⟧','⟦주민_5d02b3⟧','경영대학','대리'],['⟦이름_c1831c⟧','⟦주민_e90f4a⟧','인문대학','팀장']];
+    rows.forEach((r,i)=>{const y=238+i*40;let x=420;
+      [30,150,150,90,80].forEach((w,j)=>{const hit=i===0&&j===4&&seg(t,7,7.4)>0;rr(x,y,w,40,0,hit?C.ytint:C.bg,hit?C.yellow:C.line,hit?2:1);
+        if(j===0)text(String(i+2),x+w/2,y+20,{size:13,col:C.faint,align:'center',base:'middle'});
+        else if(j<3)tag(r[j-1],x+8,y+7,'tok',{size:12});
+        else text(j===4&&i===0&&seg(t,7,7.4)>0?'부장':r[j-1],x+12,y+20,{size:15,w:600,base:'middle'});x+=w})});
+    rr(930,206,284,252,8,C.cloud,null);text('Claude',948,218,{size:14,w:700,col:C.muted})});
+  alpha(ease(seg(t,4.8,5.6)),()=>bubble(946,246,252,'⟦이름_ce8e98⟧ 직급을 부장으로 바꿔 줘',{size:14}));
+  alpha(ease(seg(t,6.4,7.2)),()=>bubble(946,340,252,'직급을 부장으로 바꿨어요',{size:14,fill:'#E8F3EC',stroke:'rgba(0,107,60,.3)'}));
+  /* 가져오기 → 승인 대기 */
+  const F=[['저장','plain'],['「Excel 사본」 가져오기','call'],['바뀐 셀만 실명으로','real'],['승인 대기','call']];let fx=PAD;
+  F.forEach((f,i)=>{const s=8.4+i*.9;alpha(ease(seg(t,s,s+.6)),()=>{const w=tag(f[0],fx,516,f[1],{size:19});if(i<F.length-1)arrow(fx+w+10,534,fx+w+62,534,C.brand,2.6,ease(seg(t,s+.4,s+.8)))});
+    setFont(19,600);fx+=ctx.measureText(f[0]).width+19*1.3+72});
+  alpha(ease(seg(t,12,13)),()=>text('원본이 바뀐 뒤의 옛 사본 · 차단 열 수정 · 지어낸 토큰은 받지 않는다',PAD,604,{size:17,w:600,col:C.muted}))}});
+/* 10 */ S.push({name:'꼭 지킬 것',dur:18,title:'이 세 가지만은 꼭',
+ draw(t){header(t,'꼭 지킬 것','이 세 가지만은 꼭');
+  const X=[PAD,PAD+400,PAD+800];
+  X.forEach((x,i)=>{const s=.8+i*3;alpha(ease(seg(t,s,s+.8)),()=>{rr(x,180,368,350,10,C.bg,C.line,1.2);rr(x,180,368,6,[10,10,0,0],C.red,null);text(String(i+1),x+24,204,{size:34,w:700,col:C.red});
+    if(i===0){text('다른 파일 도구 끄기',x+24,256,{size:22,w:700});text('경로로 원본을 읽는 커넥터',x+24,292,{size:15,col:C.muted});
+      ['kordoc','hwp-mcp','pdf-viewer','playwright'].forEach((n,j)=>{const y=330+j*44;text(n,x+24,y+3,{size:16,mono:true});toggle(x+290,y,seg(t,s+1+j*.3,s+1.3+j*.3)===0)})}
+    if(i===1){text('폴더 이름에 개인정보 금지',x+24,256,{size:22,w:700});text('홈 아래 폴더 이름은 Claude에 보일 수 있다',x+24,292,{size:15,col:C.muted,maxW:320});
+      folder(x+24,340,64,48,C.red);text('~/김민수 급여',x+104,352,{size:17,mono:true,col:C.red});cross(x+330,362,C.red,1.6);
+      alpha(ease(seg(t,s+1.4,s+2)),()=>{folder(x+24,420,64,48,C.brand);text('~/가명화/원본',x+104,432,{size:17,mono:true,col:C.brand});check(x+330,444,C.brand,1.6)})}
+    if(i===2){text('연결 폴더·첨부 금지',x+24,256,{size:22,w:700});text('원본이 가명화 없이 그대로 간다',x+24,292,{size:15,col:C.muted});
+      clip(x+40,350,C.red);text('채팅 첨부',x+80,356,{size:17,w:600});cross(x+330,366,C.red,1.6);
+      folder(x+30,420,48,36,C.red);text('연결된 폴더',x+80,428,{size:17,w:600});cross(x+330,438,C.red,1.6)}})});
+  alpha(ease(seg(t,10.5,11.5)),()=>{rr(PAD,550,W-2*PAD,44,8,C.tint,null);text('설정 창 「다른 파일 도구」·「폴더 이름」이 위험한 것을 알려 준다',W/2,572,{size:16,w:700,col:C.brand,align:'center',base:'middle'})})}});
+/* 11 */ S.push({name:'정리 · 출처',dur:15,title:'원본은 MCP 뒤에, Claude에는 토큰만',
+ draw(t){header(t,'정리','원본은 MCP 뒤에, Claude에는 토큰만');
+  const R=[['실명은 응답에 실리지 않는다','출력 가드 · 실명 조회는 내 PC 화면에서만'],['원본은 사람이 승인해야 바뀐다','사본 · 승인 대기 · 백업'],['모든 호출은 감사 로그에','시각·도구·건수만, 값은 없이']];
+  R.forEach((r,i)=>{const p=back(clamp(seg(t,.8+i*.8,1.6+i*.8)));const x=PAD+i*400,y=160;alpha(seg(t,.8+i*.8,1.3+i*.8),()=>{ctx.save();ctx.translate(0,(1-p)*20);
+    rr(x,y,368,150,10,C.bg,C.line,1.2);rr(x,y,368,6,[10,10,0,0],C.brand,null);text(String(i+1),x+24,y+22,{size:30,w:700,col:C.brand});text(r[0],x+70,y+28,{size:20,w:700,maxW:280});text(r[1],x+24,y+96,{size:15,col:C.muted,maxW:320});ctx.restore()})});
+  alpha(ease(seg(t,4,5)),()=>{rr(PAD,334,W-2*PAD,286,10,C.page,C.line,1);text('출처',PAD+24,350,{size:18,w:700});
+    text('참고한 문서',PAD+24,388,{size:14,w:700,col:C.brand});
+    ['개인정보보호위원회 「생성형 AI 개발·활용을 위한','  개인정보 처리 안내서」(2025.8) · 보도자료(2025.8.6)','개인정보보호위원회 「생성형 AI 서비스 이용자를 위한','  개인정보 보호 가이드」(2026 개인정보 보호주간)','가명화 MCP 설계 문서 docs/01~07','  (법령 기준 등급표 · 보안 구조 · 가명화 기법 · 시연 리뷰)'].forEach((l,k)=>text(l,PAD+24,412+k*27,{size:15,col:C.body}));
+    text('참고한 GitHub 공개 자료',660,388,{size:14,w:700,col:C.brand});
+    [['Marker-Inc-Korea/ko-pii','이름·주소 탐지 (MIT, 의존성)'],['LeeGyeongPil/ko-pii-roundtrip','복원 뒤 조사 교정'],['parkjui92/deident','숨은 자리 점검 목록'],['back2zion/ko-pii-guard','합성 벤치 · 파일명 사례']].forEach((g,k)=>{const y=416+k*36;text(g[0],660,y,{size:15,w:600,mono:true});text(g[1],1210,y+1,{size:14,col:C.muted,align:'right'})});
+    text('github.com/<이름> · 조사 37건은 docs/07_oss-survey.md',660,566,{size:13,col:C.faint})})}});
+
+/* ---------- 음성·자막·재생 (멘토링 영상 시리즈와 같은 틀) ---------- */
+const AUDIO=null;     // build_motion.py가 음성(data URI)과 길이를 넣는다
+
+const NARR=[];        // build_motion.py가 narration.json의 text를 넣는다
+const LEAD=.35,TAIL=.85;   // 장면 사이 여백(앞·뒤). 장면 길이는 음성에 맞춘다
+S.forEach((s,i)=>{s.narr=NARR[i]||s.title});
+let voice=AUDIO?Object.keys(AUDIO.voices)[0]:null,soundOn=true,ccOn=true;
+let STARTS=[],DURS=[],TOTAL=0;
+function aDur(i){return voice?AUDIO.voices[voice].durs[i]:0}
+function rebuild(){STARTS=[];DURS=[];TOTAL=0;S.forEach((s,i)=>{const d=voice?LEAD+aDur(i)+TAIL:s.dur;STARTS.push(TOTAL);DURS.push(d);TOTAL+=d})}
+rebuild();
+/* 애니메이션을 장면 길이(음성)에 맞춰 늘이거나 줄이고, 끝의 8%는 완성된 화면으로 둔다 */
+function animT(i,t){const d=DURS[i],a=S[i].dur;return Math.min(a,t*a/(d*.92))}
+function sentences(s){return s.split(/(?<=[.?!])\s+(?=\S)/).filter(Boolean)}
+let SUBS=[];function buildSubs(){SUBS=S.map(s=>{const ss=sentences(s.narr);const tot=ss.reduce((a,x)=>a+x.length,0)||1;let acc=0;return ss.map(x=>{const a=acc/tot;acc+=x.length;return{a,b:acc/tot,x}})})}buildSubs();
+function subAt(i,t){if(!voice&&!NARR.length)return'';const span=voice?aDur(i):DURS[i]-LEAD-TAIL;const u=(t-LEAD)/Math.max(span,.1);if(u<0||u>1.02)return'';const r=SUBS[i].find(z=>u>=z.a&&u<z.b)||SUBS[i][SUBS[i].length-1];return r?r.x:''}
+
+let T=0,playing=false,fresh=true,pending=-1,last=null,cur=-1,lastSec=-1,resync=true,auScene=-1,lastSub=null;
+const au=new Audio();au.preload='auto';
+const $=id=>document.getElementById(id);
+const player=$('player'),screen=$('screen'),playBtn=$('play'),big=$('bigplay'),scrub=$('scrub'),timeEl=$('time'),tabs=$('tabs'),subEl=$('sub');
+S.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.className='tab';b.id='tab'+i;b.setAttribute('role','tab');b.innerHTML=`<span>${i+1}</span>${s.name}`;b.onclick=()=>go(i);tabs.appendChild(b)});
+function sceneAt(T){let i=S.length-1;while(i>0&&T<STARTS[i])i--;return i}
+function mmss(s){s=Math.floor(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function seek(v){T=clamp(v,0,TOTAL-.001);resync=true}
+function go(i){i=clamp(i,0,S.length-1);fresh=false;big.hidden=true;pending=playing?-1:i;seek(STARTS[i]+(playing?0:DURS[i]-.001))}
+function setPlay(v){if(v&&fresh){seek(0);fresh=false}if(v&&pending>=0){seek(STARTS[pending]);pending=-1}if(v&&T>=TOTAL-.01)seek(0);playing=v;resync=true;
+  playBtn.textContent=playing?'일시정지':(T>=TOTAL-.01?'다시 보기':'재생');big.hidden=playing||!fresh;wake()}
+playBtn.onclick=()=>setPlay(!playing);big.onclick=()=>setPlay(true);
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+scrub.addEventListener('input',()=>{fresh=false;pending=-1;big.hidden=true;seek(scrub.value/1000*TOTAL)});
+$('cc').onclick=e=>{ccOn=!ccOn;e.currentTarget.setAttribute('aria-pressed',String(ccOn));lastSub=null};
+const muteBtn=$('mute'),vbox=$('voices');
+if(!AUDIO){muteBtn.hidden=true;vbox.hidden=true}
+else{Object.entries(AUDIO.voices).forEach(([k,v])=>{const b=document.createElement('button');b.type='button';b.className='vbtn';b.textContent=v.label;b.setAttribute('aria-pressed',k===voice?'true':'false');
+    b.onclick=()=>{if(k===voice)return;const i=sceneAt(T),t=T-STARTS[i];voice=k;rebuild();auScene=-1;seek(STARTS[i]+Math.min(t,DURS[i]-.001));
+      [...vbox.children].forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'))};vbox.appendChild(b)});
+  muteBtn.onclick=()=>{soundOn=!soundOn;resync=true;muteBtn.textContent=soundOn?'소리 끄기':'소리 켜기';muteBtn.setAttribute('aria-pressed',soundOn?'false':'true')}}
+const fsBtn=$('fs');let pseudo=false;
+function isFs(){return document.fullscreenElement===player||document.webkitFullscreenElement===player||pseudo}
+function fsUi(){player.classList.toggle('fs',isFs());fsBtn.textContent=isFs()?'전체화면 끝내기':'전체화면';wake()}
+fsBtn.onclick=async()=>{if(isFs()){if(pseudo){pseudo=false;fsUi();return}try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}return}
+  const req=player.requestFullscreen||player.webkitRequestFullscreen;
+  if(req){try{await req.call(player);return}catch(e){}}pseudo=true;fsUi()};
+document.addEventListener('fullscreenchange',fsUi);document.addEventListener('webkitfullscreenchange',fsUi);
+let idleT=0;function wake(){player.classList.remove('idle');clearTimeout(idleT);if(isFs()&&playing)idleT=setTimeout(()=>player.classList.add('idle'),2500)}
+player.addEventListener('pointermove',wake);player.addEventListener('pointerdown',wake);
+screen.addEventListener('click',e=>{if(big.contains(e.target))return;if(!fresh||playing)setPlay(!playing)});
+document.addEventListener('keydown',e=>{const tagN=e.target.tagName;if(tagN==='INPUT')return;
+  if(e.key==='Escape'&&pseudo){pseudo=false;fsUi();return}
+  if(tagN==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+  if(e.key===' '||e.key==='k'){e.preventDefault();setPlay(!playing)}else if(e.key==='ArrowRight')go(cur+1);else if(e.key==='ArrowLeft')go(cur-1);else if(e.key==='f'){fsBtn.click()}});
+
+/* 음성이 나오는 동안은 화면 시계를 음성에 맞춘다. 음성은 파일 끝까지 재생하고 화면 시계로 끊지 않는다
+   (전에는 at<len-.05에서 멈춰 장면마다 끝 0.2초가 잘렸다: m4a는 인코딩 여유로 기록 길이보다 0.1초 길고, 시계가 0.15초까지 앞설 수 있었다) */
+function syncAudio(){if(!AUDIO)return;const i=sceneAt(T),at=T-STARTS[i]-LEAD,len=aDur(i);
+  const end=isFinite(au.duration)&&auScene===i?au.duration:len;const want=playing&&soundOn&&at>=0&&at<end&&!(auScene===i&&au.ended);
+  if(!want){if(!au.paused&&!(playing&&soundOn&&auScene===i&&at>=0))au.pause();return}
+  if(auScene!==i){au.src=AUDIO.voices[voice].src[i];auScene=i;resync=true}
+  if(resync){try{au.currentTime=Math.max(0,at)}catch(e){}resync=false;au.play().catch(()=>{});return}
+  if(au.paused){au.play().catch(()=>{});return}
+  if(au.readyState>=2&&!au.seeking){const tt=STARTS[i]+LEAD+au.currentTime;if(Math.abs(tt-T)<1.5)T=Math.min(tt,STARTS[i]+DURS[i]-.001)}}
+
+function resize(){const w=screen.clientWidth;const h=w*9/16;const dpr=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);scale=w/W*dpr;screen.style.setProperty('--sw',w+'px')}
+new ResizeObserver(resize).observe(screen);resize();
+
+function render(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=C.bg;ctx.fillRect(0,0,cv.width,cv.height);ctx.setTransform(scale,0,0,scale,0,0);
+  const i=sceneAt(T);const t=T-STARTS[i];ctx.save();ctx.globalAlpha=!playing?1:ease(clamp(t/.35));S[i].draw(reduce&&!playing?S[i].dur:animT(i,t));ctx.restore();
+  ctx.fillStyle=C.line;ctx.fillRect(0,H-4,W,4);ctx.fillStyle=C.brand;ctx.fillRect(0,H-4,W*(fresh?0:T/TOTAL),4);
+  if(i!==cur){cur=i;$('nStep').textContent=`장면 ${i+1} / ${S.length} · ${S[i].name}`;$('nTitle').textContent=S[i].title;$('nText').textContent=S[i].narr;
+    [...tabs.children].forEach((b,k)=>b.setAttribute('aria-selected',k===i?'true':'false'))}
+  const st=ccOn&&!fresh?subAt(i,t):'';if(st!==lastSub){lastSub=st;subEl.textContent=st}
+  const sec=Math.floor(T);if(sec!==lastSec){lastSec=sec;timeEl.textContent=mmss(fresh?0:T)+' / '+mmss(TOTAL)}
+  if(document.activeElement!==scrub)scrub.value=fresh?0:Math.round(T/TOTAL*1000)}
+function loop(ts){if(last!=null&&playing){T+=Math.min(.1,(ts-last)/1000);if(T>=TOTAL){T=TOTAL-.001;setPlay(false)}}last=ts;syncAudio();render();requestAnimationFrame(loop)}
+T=DURS[0]-.001; // 처음에는 첫 장면을 완성된 모습으로 멈춰 둔다
+setPlay(false);
+if(document.fonts&&document.fonts.load)Promise.all(['400','600','700'].map(w=>document.fonts.load(`${w} 20px Pretendard`,'가'))).catch(()=>{});
+requestAnimationFrame(loop);
+})();
+</script>

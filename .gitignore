@@ -1,0 +1,14 @@
+# 실제 데이터·매핑표·로그는 절대 커밋하지 않는다
+workspace/
+*.sqlite
+*.sqlite3
+*.db
+.env
+__pycache__/
+.venv/
+.pytest_cache/
+.DS_Store
+.playwright-mcp/
+build/
+dist/
+*.mcpb

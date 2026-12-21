@@ -1,0 +1,108 @@
+{
+  "manifest_version": "0.4",
+  "name": "pseudonymizer",
+  "display_name": "가명화 MCP (Pseudonymizer)",
+  "version": "0.3.1",
+  "description": "원본은 내 PC에, Claude에는 토큰만. 엑셀·문서 속 개인정보를 로컬에서 가역 가명화해 보여 주고, AI 수정안은 실명으로 복원해 승인 후 반영합니다.",
+  "author": {
+    "name": "Pseudonymizer contributors",
+    "url": "https://github.com/dongjukim-79/pseudonymizer-mcp"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dongjukim-79/pseudonymizer-mcp"
+  },
+  "homepage": "https://dongjukim-79.github.io/pseudonymizer-mcp/",
+  "documentation": "https://github.com/dongjukim-79/pseudonymizer-mcp#readme",
+  "support": "https://github.com/dongjukim-79/pseudonymizer-mcp/issues",
+  "license": "MIT",
+  "icon": "icon.png",
+  "server": {
+    "type": "uv",
+    "entry_point": "src/pseudonymizer/mcp_server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--frozen",
+        "--no-dev",
+        "--directory",
+        "${__dirname}",
+        "pseudonymizer-mcp"
+      ],
+      "env": {
+        "PSEUDO_ROOT": "${user_config.root_dir}",
+        "PSEUDO_WORKSPACE": "${user_config.workspace_dir}",
+        "PSEUDO_UI_PORT": "${user_config.ui_port}"
+      }
+    }
+  },
+  "user_config": {
+    "root_dir": {
+      "type": "directory",
+      "title": "원본 폴더",
+      "description": "가명화할 원본 파일이 있는 폴더(예: ~/가명화/원본). 폴더 이름에 사람 이름·번호를 넣지 말고, OneDrive·iCloud 같은 동기화 폴더 안에 두지 말고, 범용 파일 MCP나 Claude의 연결된 폴더로 같이 열지 마세요.",
+      "required": true
+    },
+    "workspace_dir": {
+      "type": "directory",
+      "title": "작업 폴더(매핑표·사본·로그)",
+      "description": "매핑표(vault)·사본(outputs)·백업·감사 로그가 생기는 폴더(예: ~/가명화/작업). 원본 폴더 밖, 확장 설치 폴더 밖, 동기화 폴더(OneDrive·iCloud 등) 밖이어야 하고 이름에 개인정보를 넣지 마세요.",
+      "required": true
+    },
+    "ui_port": {
+      "type": "number",
+      "title": "설정 창 포트",
+      "description": "로컬 설정 창(127.0.0.1)이 쓸 포트. 사용 중이면 다음 빈 포트를 씁니다.",
+      "default": 8765,
+      "min": 1024,
+      "max": 65535,
+      "required": false
+    }
+  },
+  "tools": [
+    {
+      "name": "list_files",
+      "description": "파일·폴더 목록(파일명 속 개인정보도 토큰)"
+    },
+    {
+      "name": "read_file",
+      "description": "가명화된 표·문서 내용"
+    },
+    {
+      "name": "search",
+      "description": "가명화된 내용 검색"
+    },
+    {
+      "name": "apply_edits",
+      "description": "표 셀 수정안 → 사본 + 승인 대기열"
+    },
+    {
+      "name": "create_file",
+      "description": "새 문서 → 승인 대기열"
+    },
+    {
+      "name": "move_file",
+      "description": "이동·이름 변경 → 승인 대기열"
+    },
+    {
+      "name": "set_tags",
+      "description": "Finder 태그 → 승인 대기열"
+    },
+    {
+      "name": "list_changes",
+      "description": "요청한 변경의 상태"
+    },
+    {
+      "name": "open_settings_window",
+      "description": "사용자 PC에 로컬 설정 창 열기"
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32"
+    ]
+  },
+  "privacy_policies": []
+}
