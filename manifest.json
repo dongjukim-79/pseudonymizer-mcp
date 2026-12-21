@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "pseudonymizer",
   "display_name": "가명화 MCP (Pseudonymizer)",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "원본은 내 PC에, Claude에는 토큰만. 엑셀·문서 속 개인정보를 로컬에서 가역 가명화해 보여 주고, AI 수정안은 실명으로 복원해 승인 후 반영합니다.",
   "author": {
     "name": "Pseudonymizer contributors",
