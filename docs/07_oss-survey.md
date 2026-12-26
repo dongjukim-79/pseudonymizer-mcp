@@ -49,7 +49,7 @@ MCP PII 서버 대부분은 `unmask`·`desanitize` 같은 복원 도구가 실�
 - [hongss-byte/HKDeID](https://github.com/hongss-byte/HKDeID): 의료 xlsx를 서식·수식을 유지한 채 비밀키 HMAC으로 가명화하고, 설정은 YAML로 받는다. 복원은 안 된다. 별 1, 2026-07-23, MIT.
 
 ### Presidio 계열
-- [data-privacy-stack/presidio](https://github.com/data-privacy-stack/presidio) (구 microsoft/presidio): Analyzer와 Anonymizer로 이뤄진 사실상 표준 프레임워크다. 한국어 인식기는 직접 추가해야 한다. 별 12089, 2026-11-24, MIT.
+- [data-privacy-stack/presidio](https://github.com/data-privacy-stack/presidio) (구 microsoft/presidio): Analyzer와 Anonymizer로 이뤄진 사실상 표준 프레임워크다. **2026-01부터 한국 인식기 5종(주민·외국인등록·사업자등록·여권·운전면허)이 기본으로 들어 있다**(처음 조사 때는 "직접 추가해야 한다"고 적었으나 틀림). 별 12,805, v2.2.366(2026-10), MIT. 상세 비교는 6절.
 - [back2zion/ko-pii-guard](https://github.com/back2zion/ko-pii-guard): Presidio에 한국 주민번호·사업자번호·이름 인식기를 붙이고 K-PII-Bench 합성 벤치마크를 공개했다. 별 1, 2026-10-13, Apache-2.0.
 - [DochertyDev/Redact-Flow](https://github.com/DochertyDev/Redact-Flow): Presidio 기반 로컬 웹앱으로 가명화, 검토, 복원을 단계별 화면으로 진행한다. 별 1, 2026-07-18, MIT.
 
@@ -98,13 +98,38 @@ MCP PII 서버 대부분은 `unmask`·`desanitize` 같은 복원 도구가 실�
 - **xlsx·csv 셀 주소 단위로 읽고 쓰며, 파일명과 시트명도 가명화한다.**
 
 ### 우리에게 빠졌거나 약한 점
-- **자유 서술 속 한국어 이름 탐지**: 아직 2단계 과제다. ko-pii, maskingtape, korean-pii(KoELECTRA)는 이미 갖췄다.
-- **OCR**: 스캔 PDF와 이미지를 처리하지 못한다. korean-pii, HideMyData, maskingtape는 OCR을 쓴다.
+
+> 2026-12-27 기준 표시: ✅ 이후 해결, 나머지는 그대로.
+
+- ✅ **자유 서술 속 한국어 이름 탐지**(ko-pii, 2026-11-28). 처음 조사 때는 아직 2단계 과제였다. ko-pii, maskingtape, korean-pii(KoELECTRA)는 이미 갖췄다.
+- ✅ **OCR**(Apple Vision, 2026-11-28, macOS만). 처음 조사 때는 스캔 PDF와 이미지를 처리하지 못했다. korean-pii, HideMyData, maskingtape는 OCR을 쓴다.
 - **채팅창 직접 첨부·붙여넣기 경로 보호**: MCP 밖 경로라 막을 수 없다. 브라우저 확장(Rescriber, Redact)이나 프록시(pasteguard, korean-pii-gateway)가 보완책이 될 수 있다. 다만 Claude Desktop 구독 앱에는 프록시를 끼울 수 없다.
-- **탐지 성능 지표**: 공개 벤치마크나 F1 같은 탐지 성능 수치가 없다(ko-pii-guard 참고).
+- ✅ **탐지 성능 지표**(`pseudo bench`, 2026-11-28). 처음 조사 때는 공개 벤치마크나 F1 같은 탐지 성능 수치가 없다(ko-pii-guard 참고).
 - **재식별 위험 측정**: k-익명성 같은 정량 지표가 없다(ARX 참고).
-- **배포 편의**: `.mcpb`와 config 자동 등록이 아직 없다(claude-privacy-tool 설치 스크립트, cloakllm의 uvx 배포 참고).
+- ✅ **배포 편의**(`.mcpb`·설정 창 등록, 2026-11-28; GitHub 공개 2026-12-21). 처음 조사 때는 `.mcpb`와 config 자동 등록이 없었다(claude-privacy-tool 설치 스크립트, cloakllm의 uvx 배포 참고).
 - **다른 MCP 앞에 끼우는 프록시 모드**: 범용 MCP를 보호하는 기능이 없다(mcp-server-conceal, secure-mcp-gateway 참고).
 - **스트리밍 중 쪼개진 토큰 처리**: 지금 구조에서는 필요 없지만, 2단계 이후 텍스트 응답을 복원하게 되면 필요하다(ko-pii-roundtrip, PrivAiTe 참고).
+
+## 6. Presidio와 비교 (2026-12-27)
+
+Presidio는 개인정보를 찾아 가리는 **부품(라이브러리·Docker 서비스)**이고, 가명화 MCP는 Claude Desktop에 붙는 **완성품**이다. 경쟁보다는 보완 관계다.
+
+| 항목 | Presidio | 가명화 MCP |
+|---|---|---|
+| 형태 | 파이썬 라이브러리·Docker. 화면·MCP 없음 | Claude Desktop 확장(MCP) + 로컬 설정 창 + CLI |
+| 한국어 번호 | 주민·외국인등록·사업자등록·여권·운전면허 인식기 기본 | 주민·외국인등록·여권·운전면허·사업자등록(2026-12-27)·계좌·카드·전화·비밀번호 |
+| 2020.10 이후 주민번호 | 체크섬이 안 맞아도 잡는다(검증 실패 시 None) | 같다(체크섬 요구 안 함) |
+| 한국어 이름·주소 | 영어 위주 NER. 한국어 모델은 직접 구성 | ko-pii + 매핑표 이름 + 사람 검토 |
+| 복원 | AES encrypt/decrypt 연산뿐(암호문이 글에 들어감). 매핑표·검증·승인 없음 | HMAC 결정적 토큰 + 암호화 매핑표, 모르는 토큰 거부, 사본·승인 후 반영 |
+| 같은 값 = 같은 토큰 | hash 연산은 SHA-256/512 + 솔트(지정하지 않으면 실행마다 다름) | 비밀키 HMAC으로 항상 같은 토큰 |
+| 파일 | presidio-structured는 DataFrame·JSON. xlsx·docx·hwpx 파일과 숨은 자리는 직접 | xlsx·csv·docx·hwpx·pdf·이미지, 셀 메모·파일명 등 숨은 자리 |
+| AI로 나가는 길 | 범위 밖(호출하는 쪽 책임) | 출력 가드, 실명 조회 도구 없음, 다른 파일 도구 경고 |
+| 성숙도 | 대규모 사용, CI, OpenSSF 배지 | 1인 개발 베타 |
+
+가져온 것·가져올 것:
+- ✅ **사업자등록번호 탐지**(2026-12-27): Presidio `KrBrnRecognizer`에 있고 우리에게 없던 것. 검증 숫자로 확인, 하이픈 없는 10자리는 `사업자` 문맥이 있을 때만. 벤치 정밀도·재현율 1.000.
+- 문맥 단어로 점수 보정(Presidio `context`): 계좌 문맥 규칙처럼 다른 번호에도 넓힐 수 있다.
+- 탐지기 교체 구조: 4절 「가져다 쓰거나 참고할 점」 4번 그대로.
+- 들이지 않을 것: 실제처럼 보이는 가짜 값으로 바꾸기(`ahds_surrogate`) — 실존 인물과 헷갈리고 복원 검증이 어려워진다.
 
 **라이선스 주의**: mcp-pii-tools, pii-anonymizer-mcp, llm-pii-gateway, korean-pii-gateway는 라이선스가 없어 코드를 가져다 쓸 수 없다. HideMyData는 GPL-3.0, Clearform Redact는 비상업용이라 코드 재사용을 피해야 한다.

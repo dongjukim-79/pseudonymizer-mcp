@@ -1,7 +1,8 @@
 """정규식 + 체크섬 기반 개인정보 탐지기.
 
-탐지 순서가 중요하다: 주민 → 여권 → 면허 → 비밀 → 카드 → 전화 → 이메일 → 계좌. 앞에서 잡힌 구간은 뒤에서 다시 보지 않는다.
+탐지 순서가 중요하다: 주민 → 여권 → 면허 → 비밀 → 카드 → 전화 → 이메일 → 사업자 → 계좌. 앞에서 잡힌 구간은 뒤에서 다시 보지 않는다.
 (여권·면허·비밀은 2026-11-29 추가: CLAUDE.md 절대 규칙 3의 1등급인데 탐지기가 없었다)
+(사업자등록번호는 2026-12-27 추가: Presidio 비교에서 빠진 것을 확인. 개인사업자는 사람과 바로 이어진다)
 """
 
 from __future__ import annotations
@@ -34,6 +35,9 @@ _CARD = re.compile(r"(?<![\d-])(?:\d[ -]?){12,18}\d(?![\d-])")
 _MOBILE = re.compile(r"(?<![\d-])01[016789][-. ]?\d{3,4}[-. ]?\d{4}(?![\d-])")
 _LANDLINE = re.compile(r"(?<![\d-])(?:02|0[3-6][1-5]|070)[-. )]?\d{3,4}[-. ]?\d{4}(?![\d-])")
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+# 사업자등록번호: 3-2-5 묶음 + 검증 숫자. 하이픈 없는 10자리는 앞 15자 안에 '사업자'가 있을 때만
+_BRN = re.compile(r"(?<![\d-])\d{3}-\d{2}-\d{5}(?![\d-])")
+_BRN_CTX = re.compile(r"사업자[^\d]{0,15}(?<!\d)(\d{10})(?!\d)")
 # 계좌: 하이픈으로 묶인 숫자 덩어리, 숫자 합계 10~14자리 (오탐 허용, 안전 우선)
 _ACCOUNT = re.compile(r"(?<![\d-])\d{2,6}(?:-\d{2,8}){1,4}(?![\d-])")
 # 하이픈 없는 계좌: 앞 15자 안에 '계좌·입금·이체·송금·환급'이 있으면 10~14자리 숫자를 계좌로 본다
@@ -50,6 +54,15 @@ def luhn_ok(digits: str) -> bool:
                 n -= 9
         total += n
     return total % 10 == 0
+
+
+def brn_ok(digits: str) -> bool:
+    """사업자등록번호 검증 숫자(가중치 1,3,7,1,3,7,1,3,5 + 9번째 자리×5의 십의 자리)."""
+    if len(digits) != 10 or not digits.isdigit():
+        return False
+    d = [int(c) for c in digits]
+    s = sum(a * b for a, b in zip(d, (1, 3, 7, 1, 3, 7, 1, 3, 5))) + (d[8] * 5) // 10
+    return (10 - s % 10) % 10 == d[9]
 
 
 def _digits(s: str) -> str:
@@ -95,6 +108,14 @@ def detect(text: str) -> list[Hit]:
     for m in _EMAIL.finditer(text):
         if free(m.start(), m.end()):
             add("이메일", m)
+    for m in _BRN.finditer(text):
+        if brn_ok(_digits(m.group(0))) and free(m.start(), m.end()):
+            add("사업자", m)
+    for m in _BRN_CTX.finditer(text):
+        a, b = m.start(1), m.end(1)
+        if brn_ok(m.group(1)) and free(a, b):
+            hits.append(Hit("사업자", a, b, m.group(1)))
+            taken.append((a, b))
     for m in _ACCOUNT.finditer(text):
         if 10 <= len(_digits(m.group(0))) <= 14 and free(m.start(), m.end()):
             add("계좌", m)

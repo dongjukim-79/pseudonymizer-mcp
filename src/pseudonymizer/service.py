@@ -26,7 +26,7 @@ from .keys import Keys, load_keys
 from .policy import ColumnPlan, Policy
 from .restore import RestoreError, restore_value
 from .settings import Settings
-from .tokenizer import CLOSE, OPEN
+from .tokenizer import CLOSE, OPEN, TYPES
 from .vault import Vault
 
 MAX_ROWS = 500
@@ -693,7 +693,7 @@ class Service:
             self.audit.log(self.actor, "lookup", status="ok" if hit else "not_found")
             return [(q, hit[1])] if hit else []
         res = []
-        for t in ("이름", "주민", "전화", "이메일", "카드", "계좌", "주소", "기타"):
+        for t in TYPES:  # 여권·면허·사업자도 조회되게(전에는 목록이 따로 있어 빠졌다)
             tok = self.vault.find_token(t, q)
             if tok:
                 res.append((tok, t))

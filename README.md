@@ -26,7 +26,7 @@ MCP 도구는 9개입니다: `list_files`, `read_file`, `search`, `apply_edits`,
 
 1. MCP 응답에 실명·원본 값이 들어가지 않습니다. 모든 응답은 나가기 직전 출력 가드(1등급 번호 패턴 + 매핑표 실값)를 통과합니다.
 2. 원본을 직접 덮어쓰지 않습니다. 사본 → 전·후 비교 → 사람 승인 → 백업 후 반영.
-3. 주민·외국인등록번호, 여권·운전면허번호, 계좌·카드번호, 비밀번호는 항상 토큰화하고, 건강·장애 등 민감정보 열은 기본 차단합니다.
+3. 주민·외국인등록번호, 여권·운전면허번호, 계좌·카드번호, 비밀번호는 항상 토큰화하고(사업자등록번호도 토큰화), 건강·장애 등 민감정보 열은 기본 차단합니다.
 4. 토큰은 비밀키 HMAC으로 만듭니다(키 없는 해시는 전수 대입으로 되돌릴 수 있어 쓰지 않음).
 5. 매핑표는 암호화(Fernet)해 작업 폴더에 따로 두고, 키는 OS 키 저장소(macOS 키체인·Windows 자격 증명 관리자)에 둡니다.
 6. 복원할 때 매핑표에 없거나 깨진 토큰이 하나라도 있으면 수정안 전체를 거부합니다(AI가 지어낸 사람 방지).
@@ -136,6 +136,7 @@ MCP 서버만 직접 등록하려면 `claude_desktop_config.json`의 `mcpServers
 - **[UWIN MCP](https://github.com/dongjukim-79/uwin-mcp-dist)** — UWIN ERP 업무를 AI 앱에 말로 시키는 자동화 도구 — 품의·예산·출장 등 저장까지 · [소개 페이지](https://dongjukim-79.github.io/uwin-mcp-dist/intro.html)
 - **[울산대 규정 MCP](https://github.com/dongjukim-79/uou-rule-mcp)** — 울산대학교 현행 규정 전체를 AI에서 조문 근거로 검색·인용하는 MCP 서버 · [소개 페이지](https://dongjukim-79.github.io/uou-rule-mcp/)
 - **[행사의 여왕](https://github.com/dongjukim-79/UOU_Event_Helper)** — 학교 행사(세미나·공유회·경진대회)의 행정 산출물을 계획부터 결과보고까지 만드는 로컬 웹앱
+- **[주차등록 자동화 도우미](https://github.com/dongjukim-79/uou-parking-helper)** — QR로 모은 행사 참석자 차량번호를 nicepark 웹할인시스템에 일괄 등록하는 프로그램 · [소개 페이지](https://dongjukim-79.github.io/uou-parking-helper/)
 - **[UOU 디자인 문법 (정본)](https://github.com/dongjukim-79/uou-design-md)** — 울산대 업무용 화면·문서·홍보물 디자인 규칙(DESIGN-UOU.md)과 학교 로고 SVG
 - **[UOU 디자인 문법 · 울리니 공식형](https://github.com/dongjukim-79/uou-design-ulrinee-classic)** — 정본 디자인 문법 + 공식 마스코트 울리니(공식형)
 - **[UOU 디자인 문법 · 울리니 모던형](https://github.com/dongjukim-79/uou-design-ulrinee-modern)** — 모던형 디자인 문법 + 공식 마스코트 울리니
