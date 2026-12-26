@@ -8,9 +8,19 @@
 
 ▶ **소개 영상(소리·자막): <https://dongjukim-79.github.io/pseudonymizer-mcp/>** (3분) · [작동 원리 영상](https://dongjukim-79.github.io/pseudonymizer-mcp/how-it-works.html) — 위 그림은 작동 원리 영상의 핵심 장면입니다.
 
-<!-- family-line:start -->
-**같은 제작자의 도구:** [UWIN MCP](https://github.com/dongjukim-79/uwin-mcp-dist) · [울산대 규정 MCP](https://github.com/dongjukim-79/uou-rule-mcp) · [행사의 여왕](https://github.com/dongjukim-79/UOU_Event_Helper) · [주차등록 자동화 도우미](https://github.com/dongjukim-79/uou-parking-helper) · [UOU 디자인 문법](https://github.com/dongjukim-79/uou-design-md) → [전체 보기](#함께-만든-도구)
-<!-- family-line:end -->
+<!-- family:start -->
+<!-- cards -->
+### 이런 도구도 만들었습니다
+
+<p>
+<a href="https://github.com/dongjukim-79/uwin-mcp-dist"><img src="https://dongjukim-79.github.io/uou-design-md/assets/family/uwin.png" width="270" alt="품의를 말로 올리고 싶다면 — UWIN MCP"></a>
+<a href="https://github.com/dongjukim-79/uou-rule-mcp"><img src="https://dongjukim-79.github.io/uou-design-md/assets/family/rule.png" width="270" alt="규정 조문을 바로 찾고 싶다면 — 울산대 규정 MCP"></a>
+<a href="https://github.com/dongjukim-79/UOU_Event_Helper"><img src="https://dongjukim-79.github.io/uou-design-md/assets/family/event.png" width="270" alt="행사 서류가 산더미라면 — 행사의 여왕"></a>
+<a href="https://github.com/dongjukim-79/uou-parking-helper"><img src="https://dongjukim-79.github.io/uou-design-md/assets/family/park.png" width="270" alt="행사 주차등록이 번거롭다면 — 주차등록 자동화 도우미"></a>
+<a href="https://github.com/dongjukim-79/uou-design-md"><img src="https://dongjukim-79.github.io/uou-design-md/assets/family/design.png" width="270" alt="문서를 학교답게 꾸미려면 — UOU 디자인 문법"></a>
+<a href="#함께-만든-도구"><img src="https://dongjukim-79.github.io/uou-design-md/assets/family/all.png" width="270" alt="함께 만든 도구 전체 보기"></a>
+</p>
+<!-- family:end -->
 
 > 상태: **베타(v0.3)**. macOS + Claude Desktop에서 합성 데이터로 시연을 마쳤습니다. Windows는 코드로만 대응했고 실제 PC 확인 전입니다. 실제 개인정보에 쓰기 전에 소속 기관의 개인정보 보호 담당자와 먼저 검토하세요.
 
