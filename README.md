@@ -8,6 +8,10 @@
 
 ▶ **소개 영상(소리·자막): <https://dongjukim-79.github.io/pseudonymizer-mcp/>** (3분) · [작동 원리 영상](https://dongjukim-79.github.io/pseudonymizer-mcp/how-it-works.html) — 위 그림은 작동 원리 영상의 핵심 장면입니다.
 
+<!-- family-line:start -->
+**같은 제작자의 도구:** [UWIN MCP](https://github.com/dongjukim-79/uwin-mcp-dist) · [울산대 규정 MCP](https://github.com/dongjukim-79/uou-rule-mcp) · [행사의 여왕](https://github.com/dongjukim-79/UOU_Event_Helper) · [주차등록 자동화 도우미](https://github.com/dongjukim-79/uou-parking-helper) · [UOU 디자인 문법](https://github.com/dongjukim-79/uou-design-md) → [전체 보기](#함께-만든-도구)
+<!-- family-line:end -->
+
 > 상태: **베타(v0.3)**. macOS + Claude Desktop에서 합성 데이터로 시연을 마쳤습니다. Windows는 코드로만 대응했고 실제 PC 확인 전입니다. 실제 개인정보에 쓰기 전에 소속 기관의 개인정보 보호 담당자와 먼저 검토하세요.
 
 ## 할 수 있는 일
